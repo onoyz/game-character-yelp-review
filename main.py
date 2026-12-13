@@ -1,45 +1,45 @@
-"""Your Game Character's One-Line Yelp Review of How You Play: one review line.
+"""A game character reviews the player who keeps pausing him.
 
-Writes the entry to /output/entry.txt. The character is not angry
-about dying; the complaint is being paused mid-dragon-fight for
-11 minutes while the player compares two identical iron daggers,
-then watching the dragon loot become a hat he never wears.
+The grievance is specific: eleven minutes frozen mid-dragon-fight
+while two identical iron daggers get compared, then the dragon
+loot turns into a hat that never gets worn. Two stars, no more.
 """
 
-import os
+from pathlib import Path
 
-LINE = '★★☆☆☆ He paused me mid-dragon-fight for 11 minutes to compare two identical iron daggers, then sold the dragon loot to buy a hat he never wears.'
-MAX_CHARS = 199
-
-OUTPUT_PATH = "/output/entry.txt"
-
-
-def validate(line: str) -> None:
-    if not 1 <= len(line) <= MAX_CHARS:
-        raise ValueError(f"entry length {len(line)} outside 1-{MAX_CHARS} chars")
-    if "\n" in line or "\r" in line or "\t" in line:
-        raise ValueError("entry must be one line")
-    if line != line.strip():
-        raise ValueError("entry must not have leading/trailing whitespace")
+REVIEW = (
+    "★★☆☆☆ He paused me mid-dragon-fight for 11 minutes to compare "
+    "two identical iron daggers, then sold the dragon loot to buy a "
+    "hat he never wears."
+)
+CHAR_LIMIT = 199
+DESTINATION = Path("/output/entry.txt")
 
 
-def word_count(line: str) -> int:
-    return len(line.split())
+def guard(text):
+    """Refuse anything the bounty scorer would mark invalid."""
+    if not text:
+        raise ValueError("review is empty")
+    if len(text) > CHAR_LIMIT:
+        raise ValueError(f"review runs {len(text)} chars, limit {CHAR_LIMIT}")
+    if text.strip() != text:
+        raise ValueError("review carries padding at an edge")
+    for mark in ("\n", "\r", "\t"):
+        if mark in text:
+            raise ValueError("review must stay on a single line")
 
 
-def main() -> None:
-    validate(LINE)
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
-        f.write(LINE)
-    with open(OUTPUT_PATH, encoding="utf-8") as f:
-        if f.read() != LINE:
-            raise IOError(f"written entry does not match LINE in {OUTPUT_PATH}")
-    print(
-        f"Entry written: {len(LINE)} chars, {word_count(LINE)} words "
-        f"to {OUTPUT_PATH}"
-    )
+def emit():
+    guard(REVIEW)
+    DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    DESTINATION.write_text(REVIEW, encoding="utf-8")
+    landed = DESTINATION.read_text(encoding="utf-8")
+    if landed != REVIEW:
+        raise OSError("entry on disk differs from the review above")
+    spare = CHAR_LIMIT - len(REVIEW)
+    words = len(REVIEW.split())
+    print(f"game review stored: {len(REVIEW)} chars, {words} words, {spare} to spare")
 
 
 if __name__ == "__main__":
-    main()
+    emit()
